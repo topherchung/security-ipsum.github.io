@@ -1,0 +1,399 @@
+<!--
+BSD-2-Clause
+
+Copyright 2026 Christopher Chung
+
+Redistribution and use in source and binary forms, with or without
+modification, are permitted provided that the following conditions
+are met:
+
+1. Redistributions of source code must retain the above copyright
+notice, this list of conditions and the following disclaimer.
+
+2. Redistributions in binary form must reproduce the above copyright
+notice, this list of conditions and the following disclaimer in the
+documentation and/or other materials provided with the distribution.
+
+THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS
+“AS IS” AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT
+LIMITED TO, THE IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS
+FOR A PARTICULAR PURPOSE ARE DISCLAIMED. IN NO EVENT SHALL THE
+COPYRIGHT HOLDER OR CONTRIBUTORS BE LIABLE FOR ANY DIRECT, INDIRECT,
+INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL DAMAGES (INCLUDING,
+BUT NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES; LOSS
+OF USE, DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED
+AND ON ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY,
+OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF
+THE USE OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+-->
+
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Security Ipsum</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+      font-size: 15px;
+      line-height: 1.6;
+      background: #f5f5f4;
+      color: #1c1c1a;
+      padding: 2rem;
+      max-width: 760px;
+      margin: 0 auto;
+    }
+    h1 { font-size: 1.4rem; font-weight: 600; margin-bottom: 0.25rem; }
+    p.subtitle { font-size: 13px; color: #666; margin-bottom: 1.5rem; }
+    .controls {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      align-items: center;
+      margin-bottom: 1.25rem;
+    }
+    .control-group {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    label { font-size: 13px; color: #555; }
+    input[type="range"] { width: 90px; cursor: pointer; }
+    select, button {
+      font-size: 13px;
+      padding: 6px 10px;
+      border: 1px solid #ccc;
+      border-radius: 6px;
+      background: #fff;
+      cursor: pointer;
+    }
+    button {
+      background: #1c1c1a;
+      color: #fff;
+      border-color: #1c1c1a;
+      padding: 6px 14px;
+      font-weight: 500;
+    }
+    button:hover { background: #333; }
+    #copy-btn {
+      background: #fff;
+      color: #1c1c1a;
+      border-color: #ccc;
+      font-weight: 400;
+    }
+    #copy-btn:hover { background: #f0f0ef; }
+    #output {
+      font-size: 13.5px;
+      line-height: 1.8;
+      background: #fff;
+      border: 1px solid #ddd;
+      border-radius: 8px;
+      padding: 1.25rem;
+      white-space: pre-wrap;
+      min-height: 100px;
+    }
+    .bottom-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin-top: 10px;
+    }
+    #copy-confirm { font-size: 13px; color: #2d7a3a; display: none; }
+    span.count { font-size: 14px; font-weight: 500; min-width: 16px; }
+  </style>
+</head>
+<body>
+
+<h1>Security ipsum</h1>
+<p class="subtitle">Security placeholder text in five flavors — credible prose, structured findings, and the classic latin-like variant for when you need plausible gibberish. ☕</p>
+
+<div class="controls">
+  <div class="control-group">
+    <label for="para-count">Paragraphs</label>
+    <input type="range" min="1" max="5" value="2" id="para-count" step="1" />
+    <span class="count" id="para-out">2</span>
+  </div>
+  <div class="control-group">
+    <label for="style-select">Style</label>
+    <select id="style-select">
+      <option value="prose">Natural prose</option>
+      <option value="alert">Alert / finding</option>
+      <option value="incident">Incident report</option>
+      <option value="vuln">Vulnerability scan</option>
+      <option value="advisory">Security advisory</option>
+      <option value="latinlike">Lorem securus (Latin-like)</option>
+    </select>
+  </div>
+  <button id="gen-btn">Generate</button>
+</div>
+
+<div id="output"></div>
+
+<div class="bottom-row">
+  <button id="copy-btn">Copy</button>
+  <span id="copy-confirm">Copied!</span>
+</div>
+
+<script>
+// ─── Helpers ──────────────────────────────────────────────────────────────────
+const rnd  = a => a[Math.floor(Math.random() * a.length)];
+const rndN = (a, b) => Math.floor(Math.random() * (b - a + 1)) + a;
+const rndF = (a, b) => (Math.random() * (b - a) + a).toFixed(1);
+const cap  = s => s.charAt(0).toUpperCase() + s.slice(1);
+
+const rndDate  = () => { const d = new Date(Date.now() - rndN(0,30)*86400000); return d.toISOString().split('T')[0]; };
+const rndTime  = () => `${String(rndN(0,23)).padStart(2,'0')}:${String(rndN(0,59)).padStart(2,'0')} UTC`;
+const rndIp    = () => `${rndN(10,192)}.${rndN(0,255)}.${rndN(0,255)}.${rndN(1,254)}`;
+const rndCVSS  = () => parseFloat(rndF(3.0, 9.9));
+const rndSize  = () => `${rndN(1,900)}${rnd(['KB','MB','GB'])}`;
+const rndSev   = () => rnd(['critical','high','medium','low']);
+const rndSevUp = () => rndSev().toUpperCase();
+
+// ─── Word banks ────────────────────────────────────────────────────────────────
+const hosts = [
+  'web-prod-01','auth-service','api-gateway','data-pipeline','build-runner',
+  'admin-portal','legacy-app','storage-proxy','reporting-worker','identity-broker',
+  'secrets-vault','log-aggregator','billing-service','feature-flag-service','cdn-origin'
+];
+
+const users = [
+  'deploy-bot','backup-admin','root','service-runner','ci-agent','ops-user',
+  'guest-account','shared-svc','audit-logger','vault-agent','db-replication-user',
+  'readonly-scanner','pipeline-executor'
+];
+
+const teams = [
+  'platform engineering','infrastructure','appsec','cloud ops','identity team',
+  'detection engineering','red team','compliance','incident response','security architecture'
+];
+
+const packages = [
+  'openssl','curl','log4j','nginx','libc','kernel','node','python-requests',
+  'boto3','pyyaml','axios','express','lodash','werkzeug','paramiko',
+  'spring-core','jackson-databind','netty','guava','commons-text'
+];
+
+const vulnTypes = [
+  'remote code execution','privilege escalation','path traversal',
+  'cross-site scripting','server-side request forgery','insecure deserialization',
+  'credential stuffing','SQL injection','command injection','prototype pollution',
+  'broken access control','open redirect','header injection','race condition',
+  'memory corruption','type confusion','integer overflow','use-after-free',
+  'XML external entity injection','template injection'
+];
+
+const actors = [
+  'a state-sponsored group','a financially motivated actor','an insider threat',
+  'an unattributed external attacker','a ransomware affiliate',
+  'a script kiddie with surprisingly good aim','a supply chain threat actor',
+  'an opportunistic automated scanner'
+];
+
+const tools = [
+  'a custom implant','living-off-the-land binaries','a commodity remote access tool',
+  'an open-source exploitation framework','a modified proof-of-concept',
+  'PowerShell without a care in the world','a stolen legitimate admin tool',
+  'a packed dropper delivered via phishing'
+];
+
+const dataTypes = [
+  'authentication tokens','private keys','customer records','internal credentials',
+  'session cookies','API secrets','personally identifiable information',
+  'source code','configuration files','database backups','signing certificates',
+  'OAuth refresh tokens','cloud provider credentials','internal service keys'
+];
+
+const controls = [
+  'network segmentation','multi-factor authentication','just-in-time access',
+  'host-based endpoint detection','runtime application self-protection',
+  'immutable infrastructure','secrets rotation','dependency pinning',
+  'audit logging','egress filtering','web application firewall rules',
+  'least-privilege access policies','software bill of materials tracking'
+];
+
+const actions = [
+  'patch immediately','isolate the affected host','rotate all secrets',
+  'revoke and reissue certificates','force password reset for affected accounts',
+  'apply the vendor-supplied workaround','enable compensating controls pending a fix',
+  'accept risk with documented justification','disable the affected service endpoint',
+  'rebuild the host from a known-good image'
+];
+
+const statuses = ['open','in remediation','pending verification','awaiting patch','accepted risk','closed'];
+const envs     = ['production','staging','development','shared services','corporate network','cloud tenant','container cluster','on-premises data center'];
+
+// ─── Prose sentence grammar ───────────────────────────────────────────────────
+const nouns = [
+  'attacker','adversary','researcher','threat actor','insider',
+  'operator','analyst','engineer','responder','scanner'
+];
+
+const verbs = [
+  'identified','detected','exploited','bypassed','escalated','exfiltrated',
+  'enumerated','pivoted','persisted','obfuscated','rotated','patched',
+  'disclosed','remediated','contained','isolated','leveraged','chained'
+];
+
+const adjectives = [
+  'unauthenticated','privileged','unpatched','hardcoded','exposed','stale',
+  'overly permissive','unmonitored','misconfigured','deprecated','undocumented',
+  'externally reachable','world-readable','long-lived','insufficiently scoped'
+];
+
+const techNouns = [
+  'endpoint','token','secret','credential','session','certificate',
+  'network segment','cloud bucket','service account','signing key',
+  'webhook','pipeline','registry','cluster','repository','access policy'
+];
+
+const connectors = [
+  'which led to','resulting in','enabling','which allowed',
+  'ultimately exposing','bypassing','circumventing',
+  'providing access to','chained with','combined with'
+];
+
+// ─── Generators ───────────────────────────────────────────────────────────────
+function sentence() {
+  const patterns = [
+    () => `${cap(rnd(nouns))} ${rnd(verbs)} an ${rnd(adjectives)} ${rnd(techNouns)} on ${rnd(hosts)}, ${rnd(connectors)} ${rnd(techNouns)} access in the ${rnd(envs)} environment.`,
+    () => `The ${rnd(adjectives)} ${rnd(techNouns)} was ${rnd(verbs)} by ${rnd(nouns)}, ${rnd(connectors)} exposure of ${rnd(dataTypes)}.`,
+    () => `During routine scanning, the ${rnd(adjectives)} ${rnd(techNouns)} on ${rnd(hosts)} was flagged as a ${rndSev()}-severity finding.`,
+    () => `${cap(rnd(techNouns))} rotation was not enforced, leaving ${rnd(adjectives)} ${rnd(techNouns)} accessible to any ${rnd(nouns)} with network reach.`,
+    () => `The affected ${rnd(techNouns)} had not been ${rnd(verbs)} in over ${rndN(30,365)} days, making it a target of opportunity.`,
+    () => `${cap(rnd(verbs))} access to the ${rnd(adjectives)} ${rnd(techNouns)} gave the ${rnd(nouns)} a foothold in ${rnd(envs)}.`,
+    () => `Recommended action: ${rnd(actions)} and notify ${rnd(teams)} within ${rndN(1,72)} hours.`,
+    () => `The ${rnd(techNouns)} was ${rnd(adjectives)}, ${rnd(adjectives)}, and had not been reviewed since the last audit cycle.`,
+    () => `Detection was delayed because the ${rnd(adjectives)} ${rnd(techNouns)} generated no alerts under the current tuning threshold.`,
+    () => `${cap(rnd(verbs))} access controls on the ${rnd(techNouns)} reduced the blast radius, though ${rnd(dataTypes)} remained accessible during the exposure window.`,
+    () => `The ${rnd(nouns)} ${rnd(verbs)} ${rnd(dataTypes)} from the ${rnd(adjectives)} ${rnd(techNouns)} before ${rnd(controls)} could detect the activity.`,
+    () => `Lack of ${rnd(controls)} on the ${rnd(envs)} environment allowed the ${rnd(adjectives)} ${rnd(techNouns)} to remain exploitable for ${rndN(7,180)} days.`,
+  ];
+  return rnd(patterns)();
+}
+
+function prosePara() {
+  return Array.from({length: rndN(3,5)}, sentence).join(' ');
+}
+
+function alertPara() {
+  const cvss = rndCVSS();
+  const sev  = cvss >= 9 ? 'CRITICAL' : cvss >= 7 ? 'HIGH' : cvss >= 4 ? 'MEDIUM' : 'LOW';
+  const epss = (Math.random() * 0.9).toFixed(3);
+  return [
+    `Finding: SEC-${rndN(1000,9999)} | ${sev} | CVE-${rndN(2029,2035)}-${rndN(10000,99999)}`,
+    `Affected host: ${rnd(hosts)} (${rndIp()}) | Environment: ${rnd(envs)}`,
+    `Vulnerability type: ${cap(rnd(vulnTypes))} in ${rnd(packages)} v${rndN(1,4)}.${rndN(0,20)}.${rndN(0,10)}`,
+    `CVSS: ${cvss.toFixed(1)} | EPSS: ${epss} | Known exploited: ${rnd(['yes','no'])}`,
+    `Exploitability: ${rnd(['network','adjacent','local'])} | User interaction: ${rnd(['none required','required'])}`,
+    `${cap(rnd(dataTypes))} may be accessible to an unauthenticated ${rnd(nouns)} over the ${rnd(envs)} network.`,
+    `Assigned to: ${rnd(teams)} | SLA: ${rndN(1,30)} days | Status: ${rnd(statuses)}`,
+    `Recommended action: ${cap(rnd(actions))}.`,
+  ].join('\n');
+}
+
+function incidentPara() {
+  return [
+    `Incident: INC-SEC-${rndN(1000,9999)} | Severity: ${rnd(['P1','P2','P3'])} | Status: ${rnd(['active','contained','closed'])}`,
+    `Detected: ${rndDate()} at ${rndTime()} | Declared: ${rndDate()} at ${rndTime()}`,
+    `Initial access: ${cap(rnd(vulnTypes))} on ${rnd(hosts)} (${rndIp()})`,
+    `Attribution: ${cap(rnd(actors))} using ${rnd(tools)}.`,
+    `Estimated data accessed: ${rndSize()} of ${rnd(dataTypes)}.`,
+    `Incident commander: on-call security lead | Stakeholders notified: ${rnd(teams)}, legal, executive team`,
+    `Containment: ${rnd(actions)}. Eradication in progress.`,
+    `Post-incident review scheduled for ${rndN(3,14)} business days after closure.`,
+  ].join('\n');
+}
+
+function vulnPara() {
+  const cvss = rndCVSS();
+  return [
+    `Scan ID: ${rndN(100000,999999)} | Target: ${rnd(envs)} | Hosts scanned: ${rndN(10,500)}`,
+    `CVE-${rndN(2029,2035)}-${rndN(10000,99999)}: ${cap(rnd(vulnTypes))} in ${rnd(packages)} v${rndN(1,4)}.${rndN(0,20)}.${rndN(0,10)} on ${rnd(hosts)}.`,
+    `CVSS: ${cvss.toFixed(1)} | EPSS: ${(Math.random()*0.9).toFixed(3)} | Known exploited: ${rnd(['yes','no'])}`,
+    `Exploitable as: ${rnd(users)} | Authentication required: ${rnd(['none','low privilege','admin'])}`,
+    `Patch available: ${rnd(['yes, apply immediately','no, apply vendor workaround','partial mitigation available'])}`,
+    `Recommended action: ${cap(rnd(actions))}.`,
+    `Assigned to: ${rnd(teams)} | Due: ${rndDate()} | Priority: ${rndSevUp()}`,
+  ].join('\n');
+}
+
+function advisoryPara() {
+  const pkg  = rnd(packages);
+  const ver  = `${rndN(1,4)}.${rndN(0,20)}.${rndN(0,10)}`;
+  const fixv = `${rndN(1,4)}.${rndN(0,20)}.${rndN(0,10)}`;
+  return [
+    `Security advisory — ${rndDate()} — ${rndSevUp()} severity`,
+    ``,
+    `A ${rnd(vulnTypes)} vulnerability has been identified in ${pkg} versions prior to ${fixv}. ${cap(rnd(nouns))}s with access to the ${rnd(envs)} environment may exploit this issue to gain ${rnd(['unauthorized read access to','the ability to modify','remote execution capability on','full administrative control over'])} ${rnd(dataTypes)}.`,
+    ``,
+    `Affected systems include any deployment running ${pkg} below v${ver} with ${rnd(controls)} not enforced. The issue was reported by ${rnd(['an internal red team exercise','a third-party penetration test','an external security researcher','automated scanning'])} on ${rndDate()}.`,
+    ``,
+    `To remediate: ${rnd(actions)}. If immediate patching is not possible, ${rnd(['disable the affected feature','restrict network access to the service','enable runtime monitoring','apply the vendor-supplied configuration workaround'])} until a fix can be deployed. Contact ${rnd(teams)} with questions.`,
+  ].join('\n');
+}
+
+// ─── Latin-like word bank ─────────────────────────────────────────────────────
+// Security terms mangled into pseudo-latin via classical suffixes/mutations.
+// The goal: sounds vaguely Roman, reads like threat intel, means nothing.
+const latinWords = [
+  'securus','vulneris','exploitus','credentiam','persistus','lateralis',
+  'privilegium','exfiltrae','detectionem','remediatum','encryptus','payloadis',
+  'exfiltrantis','tokenum','escalatio','obfuscatum','patchibus','evasionem',
+  'injectio','deserialo','traversus','pollutionem','corruptio','overflowus',
+  'implantum','beaconus','c2tibus','signingis','rotatio','enumeratio',
+  'fingerprintus','hashibus','bypassum','sandboxis','hookingtus','shellcodum',
+  'dropperum','stagingus','pivotum','exfiltrae','huntibus','threatibus',
+  'posturum','hardeningis','triage','patchibus','remediatum','indicatorem',
+  'severitas','criticalum','findingus','alertibus','incidentum','responsum',
+  'forensicum','artefactus','timelinum','playboocus','runbooktus','postmortem',
+  'escalatum','containum','eradicatum','recoverus','detectum','monitoribus',
+  'anomalum','baselinum','thresholdus','tuningis','falsopositus','signaturam',
+  'heuristum','behaviorus','telemetrum','ingestum','correlatum','enrichibus',
+  'contextum','prioritus','triagibus','ownershipum','remediatum','slatibus',
+];
+
+function latinSentence() {
+  const len   = rndN(8, 18);
+  const words = Array.from({length: len}, () => rnd(latinWords));
+  words[0] = cap(words[0]);
+  return words.join(' ') + '.';
+}
+
+function latinPara() {
+  const sentences = rndN(3, 6);
+  return Array.from({length: sentences}, latinSentence).join(' ');
+}
+
+// ─── UI wiring ────────────────────────────────────────────────────────────────
+function generate() {
+  const count = parseInt(document.getElementById('para-count').value);
+  const style = document.getElementById('style-select').value;
+  const paras = [];
+  const generators = { prose: prosePara, alert: alertPara, incident: incidentPara, vuln: vulnPara, advisory: advisoryPara, latinlike: latinPara };
+  for (let i = 0; i < count; i++) paras.push(generators[style]());
+  document.getElementById('output').textContent = paras.join('\n\n');
+}
+
+document.getElementById('para-count').addEventListener('input', function() {
+  document.getElementById('para-out').textContent = this.value;
+  generate();
+});
+document.getElementById('style-select').addEventListener('change', generate);
+document.getElementById('gen-btn').addEventListener('click', generate);
+document.getElementById('copy-btn').addEventListener('click', function() {
+  const text = document.getElementById('output').textContent;
+  if (!text) return;
+  navigator.clipboard.writeText(text).then(() => {
+    const c = document.getElementById('copy-confirm');
+    c.style.display = 'inline';
+    setTimeout(() => { c.style.display = 'none'; }, 2000);
+  });
+});
+
+generate();
+</script>
+</body>
+</html>
